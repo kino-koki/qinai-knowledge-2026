@@ -1,45 +1,63 @@
 {
   "train": {
-    "dialogues": 8552,
-    "chars": 1065973,
-    "tokens_est": 666233,
-    "avg_turns": 3.85,
-    "unique_8gram_ratio": 0.0018,
-    "unique_assistant_ratio": 0.5726,
+    "dialogues": 9500,
+    "chars": 1043932,
+    "tokens_est": 652457,
+    "temper": {
+      "dialogues": 678,
+      "cold": 679,
+      "assistant_turns_with_mild_profanity": 279,
+      "profanity_outside_temper": 0,
+      "hard_banned_hits": 0
+    },
+    "avg_turns": 3.57,
+    "unique_8gram_ratio": 0.0021,
+    "unique_assistant_ratio": 0.5358,
     "banned_hits": 0,
     "emoji_hits": 0,
     "max_questions_per_assistant_turn": 1,
     "scenes": {
-      "树洞": 2138,
-      "闲聊": 2138,
-      "长辈": 2138,
-      "角色": 2138
+      "树洞": 2036,
+      "闲聊": 2036,
+      "长辈": 2036,
+      "冷处理": 679,
+      "角色": 2035,
+      "还击": 678
     }
   },
   "eval": {
-    "dialogues": 448,
-    "chars": 55399,
-    "tokens_est": 34624,
-    "avg_turns": 3.83,
-    "unique_8gram_ratio": 0.1129,
-    "unique_assistant_ratio": 0.9197,
+    "dialogues": 500,
+    "chars": 54266,
+    "tokens_est": 33916,
+    "temper": {
+      "dialogues": 48,
+      "cold": 28,
+      "assistant_turns_with_mild_profanity": 18,
+      "profanity_outside_temper": 0,
+      "hard_banned_hits": 0
+    },
+    "avg_turns": 3.54,
+    "unique_8gram_ratio": 0.1181,
+    "unique_assistant_ratio": 0.8426,
     "banned_hits": 0,
     "emoji_hits": 0,
     "max_questions_per_assistant_turn": 1,
     "scenes": {
-      "闲聊": 134,
-      "长辈": 100,
-      "树洞": 117,
-      "角色": 97
+      "冷处理": 28,
+      "角色": 115,
+      "闲聊": 94,
+      "树洞": 105,
+      "长辈": 110,
+      "还击": 48
     }
   },
   "budget": {
-    "tokens": 666233,
+    "tokens": 652457,
     "tok_per_s": 2200.0,
     "epochs": 3,
     "train_hours_3ep": 0.25,
     "fits_in_cap": true,
     "note": "按 1 卡 bf16 实测吞吐估；峰群路线要求单次刷新 ≤ 上限小时"
   },
-  "system_prompt_chars": 398
+  "system_prompt_chars": 508
 }

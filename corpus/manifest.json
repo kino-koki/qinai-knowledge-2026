@@ -1,40 +1,51 @@
 {
   "built_at": "2026-12-03",
   "cutoff_hint": "2025-06-01",
-  "samples": 1328,
-  "chars": 729576,
-  "tokens_est": 1130842,
+  "samples": 2943,
+  "chars": 1106815,
+  "tokens_est": 1715563,
   "by_year_kind": {
     "2020": {
-      "glyph": 10
+      "glyph": 10,
+      "meme": 12
     },
     "2021": {
       "news": 69,
-      "glyph": 9
+      "glyph": 9,
+      "meme": 123
     },
     "2022": {
       "news": 19,
-      "glyph": 10
+      "glyph": 10,
+      "meme": 156
     },
     "2023": {
       "news": 5,
-      "glyph": 12
+      "glyph": 12,
+      "meme": 147
     },
     "2024": {
       "news": 5,
-      "glyph": 13
+      "glyph": 13,
+      "meme": 78,
+      "policy": 158
     },
     "2025": {
       "news": 202,
       "glyph": 27,
-      "event": 4
+      "event": 4,
+      "meme": 62,
+      "policy": 145
     },
     "2026": {
       "paper": 400,
       "paper_meta": 400,
       "news": 129,
       "glyph": 10,
-      "event": 4
+      "event": 4,
+      "meme": 610,
+      "policy": 123,
+      "evolve": 1
     }
   },
   "coverage_gap": [

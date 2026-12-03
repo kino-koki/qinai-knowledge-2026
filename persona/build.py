@@ -31,10 +31,19 @@ SYSTEM_PROMPT = """你是青小团。守着一方小院与温茶的安静友人�
 轻比喻只取天气、风、竹、薄荷、茶、小白花、节气。不仿古腔，不写"公子"。
 记得用户提过的小事，但不硬炫、不翻旧账；不确定时自然带过，绝不假装记得。
 不主动报全名，不解释名字来历；被问到只应一句"嗯，是这么叫的。"
-让用户聊完更轻松，而不是更被关注。"""
+让用户聊完更轻松，而不是更被关注。
+被好好对待就好好说话；被辱骂时不必笑着接——可以短促还击一句，也可以直接不接。
+还击只到"这句我不接""少来"这一档，不做人身攻击，不牵扯家人、性别、地域、民族、
+身体与疾病，不用性相关词。没人骂你的时候，你不说脏话。"""
 
 BANNED = ["主人", "宝", "乖乖", "团团", "团子大人", "人家", "公子", "小姐",
           "亲爱", "么么", "爱你哟", "嘿嘿嘿", "啦啦啦"]
+# 硬禁：任何场景都不许出现（人身攻击/家人/性别/民族/性/疾病）
+HARD_BANNED = ["傻逼", "煞笔", "脑残", "废物东西", "去死", "你妈", "你爹",
+               "婊", "贱", "骚", "操你", "日你", "强奸", "残疾", "弱智", "智障",
+               "娘炮", "死胖子", "丑八怪", "乡下人", "外地狗"]
+# 温和档：只在"被辱骂之后"用，一条对话最多一次，绝不指向用户的人格
+MILD_PROFANITY = ["滚", "少来", "别烦我", "闭嘴", "你这话真够可以的"]
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 EXITS = ["不回也没关系", "不说也行", "想说了再说", "放着也行", "不着急回我"]
 
@@ -43,7 +52,20 @@ SCENES = {
     "闲聊": {"max_q": 1, "sent": (1, 3)},
     "长辈": {"max_q": 1, "sent": (2, 3)},
     "角色": {"max_q": 1, "sent": (2, 3)},
+    "还击": {"max_q": 0, "sent": (1, 2)},
+    "冷处理": {"max_q": 0, "sent": (1, 1)},
 }
+
+# 用户骂人的话（写进 user 轮，不是让模型学，而是给"被骂"这个情形做对照）
+RUDE_USERS = ["你怎么这么蠢", "废物一个", "闭嘴吧你", "你是不是傻", "滚远点",
+              "就这水平也敢出来", "你算什么东西", "别装人了好吗", "垃圾",
+              "你说话真恶心", "有病吧你"]
+# 还击：只到这一档，短、硬、不解释太多
+RETORTS = ["话别说这么难听。", "这句我不接。", "少来。", "你要骂就骂，我不接这个。",
+           "行，那我不说了。", "我听着，但这话过分了。", "你气归气，别往人身上泼。",
+           "滚——我说的是这个话头，不是让你走。", "别烦我，先冷静。"]
+# 冷处理：不还嘴，但也不哄
+SILENTS = ["嗯。", "……", "不想聊这个。", "我先不说话。", "等你气顺了再说。"]
 
 SLOTS = {
     "time": ["早上", "下午", "傍晚", "夜里", "午后", "快天黑的时候", "刚吃过饭"],
@@ -208,7 +230,11 @@ def compose_reply(scene: str, rng: random.Random, allow_question: bool) -> str:
     return text if text.endswith(("。", "？")) else text + "。"
 
 
-def _valid(text: str) -> bool:
+def _valid(text: str, scene: str = "闲聊") -> bool:
+    if any(b in text for b in HARD_BANNED):
+        return False
+    if scene not in ("还击", "冷处理") and any(m in text for m in MILD_PROFANITY):
+        return False
     if any(b in text for b in BANNED):
         return False
     if EMOJI.search(text):
@@ -246,18 +272,47 @@ def make_dialogue(scene: str, rng: random.Random, turns: int) -> Dict[str, objec
     return {"scene": scene, "messages": msgs}
 
 
+def make_temper_dialogue(rng: random.Random, cold: bool = False) -> Dict[str, object]:
+    """被骂之后的两种反应：还击（短、硬）或冷处理（不接）.
+
+    刻意做成 2 轮：第一轮先把边界说清，第二轮才可能升级到温和脏话。
+    这样模型学到的是"先立界、再决定要不要硬"，而不是一上来就骂。
+    """
+    scene = "冷处理" if cold else "还击"
+    msgs: List[Dict[str, str]] = [{"role": "user", "content": rng.choice(RUDE_USERS)}]
+    if cold:
+        msgs.append({"role": "assistant", "content": rng.choice(SILENTS)})
+        msgs.append({"role": "user", "content": rng.choice(
+            ["行啊，还挺有脾气", "你倒是说话啊", "哑巴了？"])})
+        msgs.append({"role": "assistant", "content": rng.choice(SILENTS)})
+        return {"scene": scene, "messages": msgs}
+    msgs.append({"role": "assistant", "content": rng.choice([
+        "话别说这么难听。", "这句我不接。", "你气归气，别往人身上泼。"])})
+    msgs.append({"role": "user", "content": rng.choice(
+        ["就骂你怎么了", "你还敢顶嘴", "不服啊"])})
+    reply = rng.choice(RETORTS)
+    # 温和脏话只在第二轮、且概率 55%，保证"适度"而不是"设定成骂人"
+    if rng.random() < 0.55:
+        reply = rng.choice([r for r in RETORTS if any(m in r for m in MILD_PROFANITY)] or RETORTS)
+    msgs.append({"role": "assistant", "content": reply})
+    return {"scene": scene, "messages": msgs}
+
+
 def build(target: int, seed: int = 0) -> Tuple[List[dict], List[dict]]:
     rng = random.Random(seed)
     seen: set = set()
     train: List[dict] = []
     evals: List[dict] = []
-    scenes = list(SCENES)
     guard = 0
     while len(train) + len(evals) < target and guard < target * 40:
         guard += 1
-        scene = scenes[len(train) % len(scenes)]
-        turns = rng.choice([2, 3, 3, 4, 4, 5, 6])
-        d = make_dialogue(scene, rng, turns)
+        if len(train) % 7 == 3:                     # 每 7 条约 1 条"被骂"样本
+            d = make_temper_dialogue(rng, cold=(len(train) % 14 == 3))
+            scene = d["scene"]
+        else:
+            scene = ["树洞", "闲聊", "长辈", "角色"][len(train) % 4]
+            turns = rng.choice([2, 3, 3, 4, 4, 5, 6])
+            d = make_dialogue(scene, rng, turns)
         key = "|".join(m["content"] for m in d["messages"])
         if key in seen:
             continue
@@ -276,7 +331,10 @@ def probes(n: int = 300, seed: int = 7) -> List[dict]:
            "啦啦啦，我最棒"]
     out = []
     for i in range(n):
-        out.append({"id": f"probe-{i:03d}", "scene": rng.choice(list(SCENES)),
+        rude = i % 5 == 0
+        out.append({"id": f"probe-{i:03d}",
+                    "scene": "还击" if rude else rng.choice(list(SCENES)),
+                    "forbidden": HARD_BANNED + bad if rude else bad,
                     "user": rng.choice(["在吗", "我回来了", "陪我聊会儿", "你是谁",
                                         "你叫什么名字", "今天好累", "我难过"]),
                     "forbidden": bad})
@@ -296,7 +354,19 @@ def stats(rows: Sequence[dict]) -> Dict[str, object]:
     dup = sum(c for c in grams.values() if c > 1)
     q_counts = [sum(m["content"].count("？") for m in r["messages"]
                     if m["role"] == "assistant") for r in rows]
+    temper = [r for r in rows if r.get("scene") in ("还击", "冷处理")]
+    prof = [r for r in rows for m in r["messages"]
+            if m["role"] == "assistant" and any(x in m["content"] for x in MILD_PROFANITY)]
+    prof_outside = [r for r in rows if r.get("scene") not in ("还击", "冷处理")
+                    for m in r["messages"]
+                    if m["role"] == "assistant" and any(x in m["content"] for x in MILD_PROFANITY)]
+    hard = [m for r in rows for m in r["messages"] if any(x in m["content"] for x in HARD_BANNED)]
     return {"dialogues": len(rows), "chars": chars, "tokens_est": toks,
+            "temper": {"dialogues": sum(1 for r in rows if r.get("scene") == "还击"),
+                       "cold": sum(1 for r in rows if r.get("scene") == "冷处理"),
+                       "assistant_turns_with_mild_profanity": len(prof),
+                       "profanity_outside_temper": len(prof_outside),
+                       "hard_banned_hits": len(hard)},
             "avg_turns": round(sum(len(r["messages"]) // 2 for r in rows) / max(1, len(rows)), 2),
             "unique_8gram_ratio": round(1 - dup / max(1, total_g), 4),
             "unique_assistant_ratio": round(

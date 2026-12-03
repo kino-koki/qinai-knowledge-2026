@@ -94,6 +94,50 @@ def from_glyphs(path: str) -> List[dict]:
     return out
 
 
+def from_memes(path: str) -> List[dict]:
+    """梗百科词条 → 「什么意思」+「什么时候火的」两种问法."""
+    out = []
+    if not os.path.exists(path):
+        return out
+    for line in open(path, encoding="utf-8"):
+        r = json.loads(line)
+        summ = _clip(r.get("summary", ""), 420)
+        if not summ:
+            continue
+        term = r["term"]
+        extra = ""
+        if r.get("aliases"):
+            extra = "，也叫" + "、".join(r["aliases"][:2])
+        out.append({
+            "kind": "meme", "date": (r.get("published_at") or r.get("updated_at") or ""),
+            "source": r.get("source_url"),
+            "messages": [
+                {"role": "system", "content": SYS},
+                {"role": "user", "content": f"「{term}」是什么梗？"},
+                {"role": "assistant",
+                 "content": f"{summ}{extra}（来源：{r.get('source_url')}）"},
+            ]})
+    return out
+
+
+def from_policy(path: str) -> List[dict]:
+    out = []
+    if not os.path.exists(path):
+        return out
+    for line in open(path, encoding="utf-8"):
+        r = json.loads(line)
+        text = _clip(r.get("text", ""), 400)
+        out.append({
+            "kind": "policy", "date": r.get("date"), "source": r.get("source_url"),
+            "messages": [
+                {"role": "system", "content": SYS},
+                {"role": "user", "content": f"《{r['title']}》是哪天发布的，主要说了什么？"},
+                {"role": "assistant",
+                 "content": f"{r.get('date')}，{text}（来源：{r.get('source_url')}）"},
+            ]})
+    return out
+
+
 def from_events(path: str) -> List[dict]:
     out = []
     for line in open(path, encoding="utf-8"):
@@ -117,6 +161,17 @@ def main(root: str = ".") -> dict:
     rows += from_news(glob.glob(os.path.join(raw, "news*.jsonl")))
     rows += from_glyphs(os.path.join(cur, "glyphs.jsonl"))
     rows += from_events(os.path.join(cur, "events.jsonl"))
+    rows += from_memes(os.path.join(raw, "memes.jsonl"))
+    rows += from_policy(os.path.join(raw, "policy.jsonl"))
+    ev = os.path.join(root, "corpus/evolve")
+    if os.path.isdir(ev):
+        for f in sorted(glob.glob(os.path.join(ev, "*.jsonl"))):
+            for line in open(f, encoding="utf-8"):
+                r = json.loads(line)
+                if r.get("messages"):
+                    rows.append({"kind": "evolve", "date": r.get("date"),
+                                 "source": r.get("source_url"),
+                                 "messages": r["messages"]})
     seen, uniq = set(), []
     for r in rows:
         k = json.dumps(r["messages"], ensure_ascii=False)
