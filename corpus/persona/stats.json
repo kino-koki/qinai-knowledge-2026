@@ -1,0 +1,45 @@
+{
+  "train": {
+    "dialogues": 8552,
+    "chars": 1065973,
+    "tokens_est": 666233,
+    "avg_turns": 3.85,
+    "unique_8gram_ratio": 0.0018,
+    "unique_assistant_ratio": 0.5726,
+    "banned_hits": 0,
+    "emoji_hits": 0,
+    "max_questions_per_assistant_turn": 1,
+    "scenes": {
+      "树洞": 2138,
+      "闲聊": 2138,
+      "长辈": 2138,
+      "角色": 2138
+    }
+  },
+  "eval": {
+    "dialogues": 448,
+    "chars": 55399,
+    "tokens_est": 34624,
+    "avg_turns": 3.83,
+    "unique_8gram_ratio": 0.1129,
+    "unique_assistant_ratio": 0.9197,
+    "banned_hits": 0,
+    "emoji_hits": 0,
+    "max_questions_per_assistant_turn": 1,
+    "scenes": {
+      "闲聊": 134,
+      "长辈": 100,
+      "树洞": 117,
+      "角色": 97
+    }
+  },
+  "budget": {
+    "tokens": 666233,
+    "tok_per_s": 2200.0,
+    "epochs": 3,
+    "train_hours_3ep": 0.25,
+    "fits_in_cap": true,
+    "note": "按 1 卡 bf16 实测吞吐估；峰群路线要求单次刷新 ≤ 上限小时"
+  },
+  "system_prompt_chars": 398
+}
